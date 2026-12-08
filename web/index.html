@@ -3,31 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>freequota-agent · 只用免费额度的个人 Agent</title>
 <style>
   :root{
     --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --line:#30363d;
-    --text:#e6edf3; --muted:#8b949e; --green:#3fb950; --blue:#58a6ff; --amber:#d29922;
+    --text:#e6edf3; --muted:#8b949e; --green:#3fb950; --blue:#58a6ff; --amber:#d29922; --red:#ff7b72;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);
     font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
-  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;
+  header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;
     align-items:center;gap:14px;flex-wrap:wrap}
   .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3fb950,#58a6ff);
     display:flex;align-items:center;justify-content:center;font-weight:700;color:#04121f}
   h1{font-size:18px;margin:0}
   .sub{color:var(--muted);font-size:13px}
-  .links{margin-left:auto;display:flex;gap:14px;font-size:13px}
+  .links{margin-left:auto;display:flex;gap:14px;font-size:13px;align-items:center}
   a{color:var(--blue);text-decoration:none}
   a:hover{text-decoration:underline}
-  main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px;
-    max-width:1280px;margin:0 auto}
-  @media(max-width:900px){main{grid-template-columns:1fr}}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:20px;
+    max-width:1320px;margin:0 auto}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
-  .chat{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:520px}
+  .chat{display:flex;flex-direction:column;height:calc(100vh - 140px);min-height:520px}
   #log{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
-  .msg{max-width:86%;padding:12px 14px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
+  .msg{max-width:88%;padding:12px 14px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
   .msg.user{align-self:flex-end;background:#1f6feb33;border:1px solid #1f6feb66}
   .msg.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
   .msg .meta{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
@@ -38,10 +39,11 @@
   .empty{color:var(--muted);text-align:center;margin:auto;padding:40px}
   .empty h2{color:var(--text);font-size:20px;margin:0 0 8px}
   form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
-  input{flex:1;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
-    background:#0d1117;color:var(--text);font-size:15px}
-  input:focus{outline:none;border-color:#1f6feb}
-  button{padding:12px 18px;border-radius:10px;border:1px solid #2ea04366;background:#238636;
+  input,select{background:#0d1117;color:var(--text);border:1px solid var(--line);
+    border-radius:9px;padding:10px 12px;font-size:14px}
+  input:focus,select:focus{outline:none;border-color:#1f6feb}
+  form input{flex:1}
+  button{padding:11px 18px;border-radius:10px;border:1px solid #2ea04366;background:#238636;
     color:#fff;font-size:15px;cursor:pointer}
   button:hover{background:#2ea043}
   .quick{display:flex;gap:8px;padding:0 14px 12px;flex-wrap:wrap}
@@ -50,15 +52,25 @@
   .quick button:hover{border-color:var(--blue);color:var(--blue)}
   aside{padding:18px}
   aside h3{margin:0 0 12px;font-size:15px}
+  aside h4{margin:20px 0 8px;font-size:13px;color:var(--muted);font-weight:600}
   table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
   th{color:var(--muted);font-weight:500}
   .keyless{color:var(--green)}
   .needkey{color:var(--amber)}
-  .note{color:var(--muted);font-size:12px;margin-top:14px;line-height:1.7}
+  .note{color:var(--muted);font-size:12px;margin-top:12px;line-height:1.75}
+  .cfg{display:grid;gap:10px}
+  .row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+  .row input{width:100%}
+  .row button{padding:8px 12px;font-size:13px;background:transparent;border-color:var(--line);color:var(--muted)}
+  .row button:hover{border-color:var(--blue);color:var(--blue)}
+  .warn{color:var(--amber);font-size:12px;margin-top:6px}
   img.max{width:100%;max-width:520px;border-radius:10px;border:1px solid var(--line);margin-top:8px}
-  .err{color:#ff7b72}
+  .err{color:var(--red)}
   .spin{color:var(--muted)}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  summary{cursor:pointer;color:var(--muted);font-size:13px}
+  .status{font-size:12px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -66,7 +78,7 @@
   <div class="logo">F</div>
   <div>
     <h1>freequota-agent</h1>
-    <div class="sub">只用各平台免费额度的个人 Agent · 零 Key 即可开始</div>
+    <div class="sub">只用各平台免费额度的个人 Agent · 工具零 Key 可用</div>
   </div>
   <div class="links">
     <a href="https://github.com/88Yu-Jian/freequota-agent" target="_blank">GitHub 源码</a>
@@ -80,7 +92,7 @@
       <div class="empty" id="empty">
         <h2>直接问点什么</h2>
         <div>天气 / 翻译 / 搜索 / 画图 / 计算走免 Key 工具，不消耗任何模型额度；<br>
-        其它问题走免 Key 文本模型，也可以自己在后端填 Key 接入各家免费层。</div>
+        自由问答请在右侧填入你自己的平台 Key（走的仍是该平台免费额度，Key 只存在你浏览器本地）。</div>
       </div>
     </div>
     <div class="quick">
@@ -98,16 +110,29 @@
   </section>
 
   <aside class="card">
+    <details open>
+      <summary>接入自己的平台 Key（可选，走免费额度）</summary>
+      <div class="cfg" id="cfg"></div>
+      <div class="warn" id="cfgwarn">Key 只保存在本机浏览器 localStorage，不会发送到任何第三方服务器，只会用于直连你填的平台。</div>
+      <div class="status" id="cfgstatus"></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button id="cfgsave" style="padding:7px 12px;font-size:13px">保存</button>
+        <button id="cfgclear" style="padding:7px 12px;font-size:13px;background:transparent;border-color:var(--line);color:var(--muted)">清除</button>
+      </div>
+    </details>
+
     <h3>支持的平台与免费额度</h3>
     <table>
       <thead><tr><th>平台</th><th>免费额度</th><th>Key</th></tr></thead>
       <tbody id="ptable"></tbody>
     </table>
+
+    <h4>关于免 Key 自由问答</h4>
     <div class="note">
-      网页版只使用<b>免 Key</b> 的通道：文本走 Pollinations，天气走 Open-Meteo，翻译走 MyMemory，文生图走 Pollinations。<br><br>
-      想接入 Gemini / Groq / OpenRouter / 智谱 / 火山方舟 等带 Key 的免费层，用
-      <a href="https://github.com/88Yu-Jian/freequota-agent" target="_blank">CLI 版本</a>：填一个或多个 Key，
-      自动路由、额度用尽自动换下一家。
+      免 Key 文本通道（Pollinations）对浏览器请求启用了人机校验，会返回 <b>403</b>；
+      免 Key 的<b>天气 / 翻译 / 搜索 / 画图 / 计算</b>不受影响，照常可用。<br><br>
+      想要自由问答：① 在上面填一个平台 Key（用的仍是它的免费额度）；或
+      ② 用命令行版 <code>python fqa.py chat "问题"</code>，命令行不触发人机校验。
     </div>
   </aside>
 </main>
@@ -126,27 +151,24 @@ var PLATFORMS = [
   ["Hugging Face","每月赠送算力","需 Key"],
   ["Cloudflare Workers AI","10000 neuron/天","需 Key"],
   ["Ollama（本地）","无限，不消耗云额度","无需"],
-  ["Pollinations 文本","免 Key，有速率限制","无需"],
+  ["Pollinations 文本","免 Key，浏览器需人机校验","无需"],
   ["Pollinations 文生图","免 Key，有速率限制","无需"]
 ];
 
+var PROVIDERS = [
+  { id:"groq", label:"Groq", kind:"openai", base:"https://api.groq.com/openai/v1",
+    model:"llama-3.1-8b-instant", key:"", site:"https://console.groq.com/keys" },
+  { id:"openrouter", label:"OpenRouter", kind:"openai", base:"https://openrouter.ai/api/v1",
+    model:"meta-llama/llama-3.3-70b-instruct:free", key:"", site:"https://openrouter.ai/keys" },
+  { id:"gemini", label:"Google Gemini", kind:"gemini",
+    base:"https://generativelanguage.googleapis.com/v1beta/models",
+    model:"gemini-2.0-flash", key:"", site:"https://aistudio.google.com/apikey" }
+];
+
+var STORE_KEY = "freequota.web.v1";
 var log = document.getElementById("log");
 var form = document.getElementById("form");
 var input = document.getElementById("q");
-
-(function renderTable(){
-  var tbody = document.getElementById("ptable");
-  PLATFORMS.forEach(function(row){
-    var tr = document.createElement("tr");
-    var a = document.createElement("td"); a.textContent = row[0];
-    var b = document.createElement("td"); b.textContent = row[1];
-    var c = document.createElement("td");
-    c.textContent = row[2];
-    c.className = row[2] === "无需" ? "keyless" : "needkey";
-    tr.appendChild(a); tr.appendChild(b); tr.appendChild(c);
-    tbody.appendChild(tr);
-  });
-})();
 
 function scrollDown(){ log.scrollTop = log.scrollHeight; }
 
@@ -185,6 +207,83 @@ function errMsg(e){
 
 function hasCJK(t){ return /[\u4e00-\u9fff]/.test(t); }
 
+/* ---------- 平台配置（localStorage） ---------- */
+
+function loadConfig(){
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch(e) { saved = {}; }
+  PROVIDERS.forEach(function(p){
+    var s = saved[p.id] || {};
+    p.key = s.key || "";
+    p.model = s.model || p.model;
+  });
+  return PROVIDERS;
+}
+
+function saveConfig(){
+  var out = {};
+  PROVIDERS.forEach(function(p){ out[p.id] = { key: p.key, model: p.model }; });
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); } catch(e) {}
+  renderCfgStatus();
+}
+
+function renderCfg(){
+  var box = document.getElementById("cfg");
+  box.innerHTML = "";
+  PROVIDERS.forEach(function(p){
+    var row = document.createElement("div");
+    row.className = "row";
+    var k = document.createElement("input");
+    k.type = "password";
+    k.placeholder = p.label + " API Key";
+    k.value = p.key;
+    k.setAttribute("data-key", p.id);
+    var m = document.createElement("input");
+    m.type = "text";
+    m.placeholder = "模型";
+    m.value = p.model;
+    m.setAttribute("data-model", p.id);
+    var a = document.createElement("a");
+    a.href = p.site; a.target = "_blank"; a.textContent = "申请";
+    a.style.fontSize = "12px";
+    row.appendChild(k); row.appendChild(m); row.appendChild(a);
+    box.appendChild(row);
+  });
+  renderCfgStatus();
+}
+
+function renderCfgStatus(){
+  var ready = PROVIDERS.filter(function(p){ return p.key; });
+  var el = document.getElementById("cfgstatus");
+  el.innerHTML = ready.length
+    ? "已配置 " + ready.length + " 个平台：<b>" + ready.map(function(p){return p.label;}).join("、") + "</b>（会按此顺序调用）"
+    : "未配置 Key：仍可使用免 Key 工具，自由问答会走免 Key 文本通道（可能被 403）。";
+}
+
+document.getElementById("cfgsave").addEventListener("click", function(){
+  var inputs = document.querySelectorAll("#cfg input");
+  inputs.forEach(function(inp){
+    var id = inp.getAttribute("data-key");
+    if(id){
+      var p = PROVIDERS.filter(function(x){ return x.id === id; })[0];
+      if(p) p.key = inp.value.trim();
+    } else {
+      var mid = inp.getAttribute("data-model");
+      var pm = PROVIDERS.filter(function(x){ return x.id === mid; })[0];
+      if(pm && inp.value.trim()) pm.model = inp.value.trim();
+    }
+  });
+  saveConfig();
+});
+
+document.getElementById("cfgclear").addEventListener("click", function(){
+  try { localStorage.removeItem(STORE_KEY); } catch(e) {}
+  PROVIDERS.forEach(function(p){ p.key = ""; });
+  renderCfg();
+});
+
+/* ---------- 工具（免 Key，0 token） ---------- */
+
 var WMO = {0:"晴",1:"大部晴朗",2:"多云",3:"阴",45:"有雾",48:"雾凇",51:"小毛毛雨",53:"毛毛雨",
  55:"大毛毛雨",56:"冻毛毛雨",57:"强冻毛毛雨",61:"小雨",63:"中雨",65:"大雨",66:"冻雨",
  67:"强冻雨",71:"小雪",73:"中雪",75:"大雪",77:"米雪",80:"阵雨",81:"强阵雨",82:"暴雨",
@@ -199,10 +298,9 @@ async function toolWeather(city){
     "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code&timezone=auto";
   var d = await fetch(url).then(function(r){return r.json();});
   var cur = d.current || {};
-  var lines = [p.name + "（" + (p.admin1 || "") + " " + (p.country || "") + "）",
+  return [p.name + "（" + (p.admin1 || "") + " " + (p.country || "") + "）",
     "当前：" + (WMO[cur.weather_code] || "未知") + "，" + cur.temperature_2m + "°C" +
-    "（体感 " + cur.apparent_temperature + "°C），湿度 " + cur.relative_humidity_2m + "%"];
-  return lines.join("\n");
+    "（体感 " + cur.apparent_temperature + "°C），湿度 " + cur.relative_humidity_2m + "%"].join("\n");
 }
 
 async function toolTranslate(text, target){
@@ -212,7 +310,7 @@ async function toolTranslate(text, target){
   var d = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
     "&langpair=" + encodeURIComponent(src + "|" + dst)).then(function(r){return r.json();});
   var out = d.responseData && d.responseData.translatedText;
-  if(!out) throw new Error("翻译服务无返回");
+  if(!out) throw new Error("翻译服务无返回（可能触发频率限制）");
   return out;
 }
 
@@ -224,12 +322,26 @@ async function toolSearch(query){
     .slice(0,3).map(function(x){return x.Text;});
   if(abs) return abs + (related.length ? "\n\n" + related.join("\n") : "");
   if(related.length) return related.join("\n");
-  return "没有找到直接答案，换个说法或直接问模型吧。";
+  var wiki = await toolWikipedia(query);
+  if(wiki) return wiki;
+  return "没有找到直接答案，换个说法试试。";
+}
+
+async function toolWikipedia(query){
+  try{
+    var found = await fetch("https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch=" +
+      encodeURIComponent(query) + "&format=json&utf8=1").then(function(r){return r.json();});
+    var hits = ((found.query || {}).search) || [];
+    if(!hits.length) return "";
+    var title = hits[0].title;
+    var sum = await fetch("https://zh.wikipedia.org/api/rest_v1/page/summary/" +
+      encodeURIComponent(title)).then(function(r){return r.json();});
+    return sum.extract || "";
+  }catch(e){ return ""; }
 }
 
 function toolCalc(expr){
-  var clean = expr.replace(/[×x]/g,"*").replace(/÷/g,"/").replace(/[（）]/g, function(m){
-    return m === "（" ? "(" : ")"; });
+  var clean = expr.replace(/[×x]/g,"*").replace(/÷/g,"/").replace(/（/g,"(").replace(/）/g,")");
   if(!/^[0-9+\-*/.() %^]*$/.test(clean)) throw new Error("只支持四则运算");
   try{
     var res = Function('"use strict";return (' + clean + ')')();
@@ -242,13 +354,78 @@ function toolImageUrl(prompt){
     "?width=768&height=768&nologo=true&model=flux";
 }
 
-async function llmText(prompt){
-  var res = await fetch("https://text.pollinations.ai/" + encodeURIComponent(prompt.slice(0,1200)));
-  if(!res.ok) throw new Error("文本接口返回 " + res.status);
+/* ---------- 模型通道 ---------- */
+
+async function openaiChat(p, prompt){
+  var res = await fetch(p.base + "/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + p.key },
+    body: JSON.stringify({ model: p.model, messages: [{ role: "user", content: prompt }], stream: false })
+  });
+  if(!res.ok){
+    var raw = "";
+    try { raw = (await res.text()).slice(0, 140); } catch(e) {}
+    throw new Error(p.label + " HTTP " + res.status + (raw ? " " + raw : ""));
+  }
+  var data = await res.json();
+  var text = data.choices && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content : "";
+  if(!text) throw new Error(p.label + " 返回为空");
+  return text;
+}
+
+async function geminiChat(p, prompt){
+  var url = p.base + "/" + encodeURIComponent(p.model) + ":generateContent?key=" + encodeURIComponent(p.key);
+  var res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+  });
+  if(!res.ok){
+    var raw = "";
+    try { raw = (await res.text()).slice(0, 140); } catch(e) {}
+    throw new Error(p.label + " HTTP " + res.status + (raw ? " " + raw : ""));
+  }
+  var data = await res.json();
+  var cands = data.candidates || [];
+  var parts = cands.length ? ((cands[0].content || {}).parts || []) : [];
+  var text = parts.map(function(x){ return x.text || ""; }).join("");
+  if(!text) throw new Error(p.label + " 返回为空");
+  return text;
+}
+
+async function keylessText(prompt){
+  var url = "https://text.pollinations.ai/" + encodeURIComponent(prompt.slice(0,1200));
+  var res = await fetch(url, { referrerPolicy: "no-referrer" });
+  if(!res.ok) throw new Error("免 Key 文本通道 HTTP " + res.status + "（浏览器请求会触发人机校验）");
   var t = await res.text();
-  if(!t.trim()) throw new Error("文本接口没有返回内容");
+  if(!t.trim()) throw new Error("免 Key 文本通道没有返回内容");
   return t.trim();
 }
+
+async function chatWithProviders(prompt){
+  var errors = [];
+  for(var i = 0; i < PROVIDERS.length; i++){
+    var p = PROVIDERS[i];
+    if(!p.key) continue;
+    try{
+      var text = p.kind === "gemini" ? await geminiChat(p, prompt) : await openaiChat(p, prompt);
+      return { text: text, source: "llm:" + p.id, label: p.label };
+    }catch(e){
+      errors.push(p.label + "：" + e.message);
+    }
+  }
+  try{
+    var t2 = await keylessText(prompt);
+    return { text: t2, source: "llm:pollinations_text", label: "免 Key 文本模型" };
+  }catch(e2){
+    errors.push(e2.message);
+  }
+  throw new Error("没有可用通道 —— " + errors.join(" ｜ ") +
+    "。请在右侧填一个平台 Key（仍走免费额度），或改用命令行版 python fqa.py chat");
+}
+
+/* ---------- 主流程 ---------- */
 
 async function handle(text){
   var q = text.trim();
@@ -282,14 +459,14 @@ async function handle(text){
   m = q.match(/(?:搜索|search|查一下|查询)[\s\S]{0,4}?[:：]?\s*(.+)$/);
   if(m && m[1].trim()){
     var sr = await toolSearch(m[1].trim());
-    addMsg("bot", sr, badge("tool:search","free") + "DuckDuckGo · 0 token");
+    addMsg("bot", sr, badge("tool:search","free") + "DuckDuckGo + 维基百科 · 0 token");
     return;
   }
 
   m = q.match(/(?:计算|calc|算一下)[\s\S]{0,4}?[:：]?\s*(.+)$/);
   if(m && m[1].trim()){
     var cv = toolCalc(m[1].trim());
-    addMsg("bot", cv, badge("tool:calc","free") + "Python 表达式 · 0 token");
+    addMsg("bot", cv, badge("tool:calc","free") + "浏览器表达式 · 0 token");
     return;
   }
 
@@ -309,11 +486,11 @@ async function handle(text){
     return;
   }
 
-  var pending = addMsg("bot", "思考中…", badge("llm:pollinations_text","llm"));
+  var pending = addMsg("bot", "思考中…", badge("llm","llm") + "正在选通道");
   try{
-    var answer = await llmText(q);
+    var ans = await chatWithProviders(q);
     pending.remove();
-    addMsg("bot", answer, badge("llm:pollinations_text","llm") + "免 Key 文本模型");
+    addMsg("bot", ans.text, badge(ans.source,"llm") + ans.label);
   }catch(e){
     pending.remove();
     errMsg(e);
@@ -337,7 +514,22 @@ document.querySelectorAll(".quick button").forEach(function(b){
   });
 });
 
-input.focus();
+(function init(){
+  var tbody = document.getElementById("ptable");
+  PLATFORMS.forEach(function(row){
+    var tr = document.createElement("tr");
+    var a = document.createElement("td"); a.textContent = row[0];
+    var b = document.createElement("td"); b.textContent = row[1];
+    var c = document.createElement("td");
+    c.textContent = row[2];
+    c.className = row[2] === "无需" ? "keyless" : "needkey";
+    tr.appendChild(a); tr.appendChild(b); tr.appendChild(c);
+    tbody.appendChild(tr);
+  });
+  loadConfig();
+  renderCfg();
+  input.focus();
+})();
 </script>
 </body>
 </html>

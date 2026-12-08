@@ -11,11 +11,14 @@ MIT License · Zero runtime dependencies · Python 3.9+
 
 ## Try it online
 
-👉 **https://lez33mzv6b1zj.space.mcode.cn** — open it and start chatting, no key, no install.
+👉 **https://lez33mzv6b1zj.space.mcode.cn** — open it and start, nothing to install.
 
-Weather / translation / search / image / math run on keyless tools (0 tokens); everything else
-uses a keyless text model. Share the link with friends, or use the CLI below to plug in the
-keyed free tiers.
+- Weather / translation / search / image / math: **keyless, 0 tokens**;
+- Free-form chat: the keyless text endpoint enforces a bot check for browser requests
+  (HTTP 403), so paste one of your own platform keys in the top-right panel — it still spends
+  that platform's free tier, and the key stays in your browser only.
+
+Share the link with friends, or use the CLI below, which answers with **no key at all**.
 
 ## What it is
 
