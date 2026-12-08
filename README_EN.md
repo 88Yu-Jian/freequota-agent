@@ -9,6 +9,14 @@ MIT License · Zero runtime dependencies · Python 3.9+
 
 ---
 
+## Try it online
+
+👉 **https://lez33mzv6b1zj.space.mcode.cn** — open it and start chatting, no key, no install.
+
+Weather / translation / search / image / math run on keyless tools (0 tokens); everything else
+uses a keyless text model. Share the link with friends, or use the CLI below to plug in the
+keyed free tiers.
+
 ## What it is
 
 Most "personal agent" tutorials make you sign up for a pile of paid API keys.

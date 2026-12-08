@@ -6,6 +6,13 @@
 
 ---
 
+## 在线体验
+
+👉 **https://lez33mzv6b1zj.space.mcode.cn** —— 打开即用，零 Key、零安装。
+
+天气 / 翻译 / 搜索 / 画图 / 计算走免 Key 工具（0 token），其它问题走免 Key 文本模型。
+想让朋友直接用，把这个链接转发过去就行；也可以用下面的 CLI 版本接入各家带 Key 的免费层。
+
 ## 这是什么
 
 大多数"个人 Agent"教程都要你自己申请一堆付费 API Key。freequota-agent 反过来做：
@@ -193,6 +200,7 @@ Agent 会执行工具、把结果喂回模型，再让模型给出最终答案�
 ```
 freequota-agent/
 ├── fqa.py                    # 零安装启动脚本
+├── web/index.html            # 零 Key 网页版（纯静态，可自行部署）
 ├── freequota/
 │   ├── agent.py              # Agent 主循环：工具优先 → 模型 → 兜底
 │   ├── router.py             # 路由、熔断、优先级
