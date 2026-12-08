@@ -46,6 +46,18 @@ image, time, calculator). Those requests never touch an LLM at all.
 
 ## Quick start
 
+**For friends: two zero-friction options**
+
+1. **Just open the web app**: https://lez33mzv6b1zj.space.mcode.cn
+   (GitHub Pages mirror: https://88yu-jian.github.io/freequota-agent/ ) —
+   weather / translate / search / image / math all work with no key.
+2. **Windows, no commands**: download
+   https://github.com/88yu-Jian/freequota-agent/archive/refs/heads/main.zip,
+   unzip it and **double-click `run.bat`** (it points you to the Python
+   installer if you do not have it). macOS / Linux: run `./run.sh`.
+
+**Developers**
+
 ```bash
 git clone https://github.com/88Yu-Jian/freequota-agent.git
 cd freequota-agent

@@ -58,6 +58,17 @@
 
 ## 快速开始
 
+**给朋友：最省事的两种方式**
+
+1. **直接用网页**：https://lez33mzv6b1zj.space.mcode.cn
+   （GitHub Pages 镜像：https://88yu-jian.github.io/freequota-agent/ ）
+   —— 打开即用，天气 / 翻译 / 搜索 / 画图 / 计算全免 Key。
+2. **Windows 下载即用**：到 https://github.com/88Yu-Jian/freequota-agent/archive/refs/heads/main.zip
+   下载解压，**双击 `run.bat`** 就能聊（没装 Python 会提示并给下载链接）。
+   macOS / Linux 解压后执行 `./run.sh`。
+
+**开发者**
+
 ```bash
 git clone https://github.com/88Yu-Jian/freequota-agent.git
 cd freequota-agent
