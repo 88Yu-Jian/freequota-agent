@@ -132,6 +132,16 @@ left. Set the sequence yourself with `FREEQUOTA_ORDER=groq,zhipu,ark` (or
 `--order groq,zhipu,ark`); anything you list overrides the built-in priority,
 and platforms you leave out are ranked after them.
 
+### Where to put your keys
+
+| Option | How | Scope |
+| --- | --- | --- |
+| **Web app** | Paste into the "platform keys" panel on the right, then Save | that browser only |
+| **CLI (recommended)** | `fqa config` → pick the platform number → paste the key | **global**, stored in `~/.freequota/.env`, works from any directory |
+| **Project folder** | `cp .env.example .env` and fill it in | that folder only |
+
+`fqa config --show` lists what is configured (keys are masked), `fqa config --clear` removes them.
+
 Keys never leave your machine: the agent sends them only to the platform they
 belong to, and the usage ledger lives in `~/.freequota/usage.json`.
 

@@ -84,6 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
     quota = sub.add_parser("quota", help="查看今日额度消耗")
     quota.add_argument("--json", action="store_true")
 
+    config_cmd = sub.add_parser(
+        "config", help="添加 / 查看各平台的 API Key（保存在全局 ~/.freequota/.env）"
+    )
+    config_cmd.add_argument("--show", action="store_true", help="只显示已配置的 Key")
+    config_cmd.add_argument("--clear", action="store_true", help="清空已保存的 Key")
+
     sub.add_parser("doctor", help="检查各平台配置是否就绪")
 
     reset = sub.add_parser("reset", help="清空本地用量记录")
@@ -231,6 +237,93 @@ def _cmd_doctor(agent, args) -> int:
     return 0
 
 
+def _clean(value: str) -> str:
+    """Strip a possible BOM (piped/redirected input) and surrounding spaces."""
+
+    return value.replace("\ufeff", "").strip()
+
+
+def _mask(value: str) -> str:
+    if len(value) <= 8:
+        return "*" * len(value)
+    return value[:4] + "*" * (len(value) - 8) + value[-4:]
+
+
+def _cmd_config(agent, args) -> int:
+    """Interactive helper to store platform keys in the global .env."""
+
+    from .config import save_dotenv
+    from .providers.specs import SPECS
+
+    env_path = agent.config.home / ".env"
+    keyed = [spec for spec in SPECS if spec.env_key]
+
+    if args.show:
+        rows = []
+        for spec in keyed:
+            cfg = agent.config.providers[spec.name]
+            if cfg.api_key:
+                rows.append([spec.label, spec.env_key, _mask(cfg.api_key), cfg.model])
+        if rows:
+            print(_table(["平台", "环境变量", "Key", "模型"], rows))
+        else:
+            print("还没有配置任何 Key。运行 fqa config 交互式添加。")
+        print(f"\n配置文件：{env_path}")
+        return 0
+
+    if args.clear:
+        updates = {}
+        for spec in keyed:
+            if agent.config.providers[spec.name].api_key:
+                updates[spec.env_key] = ""
+        if not updates:
+            print("没有需要清除的 Key。")
+            return 0
+        save_dotenv(env_path, updates)
+        print(f"已清除 {len(updates)} 个 Key：{env_path}")
+        return 0
+
+    print("选择要添加 Key 的平台（可以连续添加多个，输入空行结束）：")
+    for index, spec in enumerate(keyed, start=1):
+        print(f"  {index:2d}. {spec.label:<26} {spec.env_key}")
+    print()
+
+    updates: dict[str, str] = {}
+    while True:
+        try:
+            choice = _clean(input("平台序号（回车结束）："))
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if not choice:
+            break
+        try:
+            index = int(choice)
+        except ValueError:
+            print("请输入列表里的数字。")
+            continue
+        if not 1 <= index <= len(keyed):
+            print("序号超出范围。")
+            continue
+        spec = keyed[index - 1]
+        try:
+            key = _clean(input(f"{spec.env_key}（回车跳过）："))
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if key:
+            updates[spec.env_key] = key
+            print(f"  已记录 {spec.env_key}")
+
+    if not updates:
+        print("没有新增任何 Key。")
+        return 0
+    save_dotenv(env_path, updates)
+    print(f"\n已保存到 {env_path}")
+    print("之后在任何目录运行 fqa chat \"你的问题\" 都会自动使用这些 Key。")
+    return 0
+
+
 def _cmd_tool(agent, tool_name: str, args: dict[str, Any]) -> int:
     result = agent.tools.run(tool_name, args)
     if not result.ok:
@@ -275,6 +368,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_providers(agent, args)
         if args.command == "quota":
             return _cmd_quota(agent, args)
+        if args.command == "config":
+            return _cmd_config(agent, args)
         if args.command == "doctor":
             return _cmd_doctor(agent, args)
         if args.command == "reset":

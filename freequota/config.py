@@ -13,6 +13,34 @@ from .providers.specs import SPECS, ProviderSpec
 DEFAULT_HOME = Path.home() / ".freequota"
 
 
+def save_dotenv(path: Path, values: dict[str, str]) -> None:
+    """Merge key=value pairs into a .env file, keeping the other lines."""
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = []
+    if path.is_file():
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            lines = []
+    pending = dict(values)
+    out: list[str] = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#") and "=" in stripped:
+            key = stripped.partition("=")[0].strip()
+            if key in pending:
+                value = pending.pop(key)
+                if value:
+                    out.append(f"{key}={value}")
+                continue
+        out.append(line)
+    for key, value in pending.items():
+        if value:
+            out.append(f"{key}={value}")
+    path.write_text("\n".join(out).strip() + "\n", encoding="utf-8")
+
+
 def load_dotenv(path: Path) -> dict[str, str]:
     """Parse a .env file. Existing environment variables win."""
 
@@ -83,21 +111,26 @@ class Config:
         env: Mapping[str, str] | None = None,
     ) -> "Config":
         env = os.environ if env is None else env
+
+        file_values: dict[str, str] = {}
+
+        def lookup(key: str, default: str = "") -> str:
+            return env.get(key) or file_values.get(key, default)
+
+        home_path = Path(home or env.get("FREEQUOTA_HOME", "") or DEFAULT_HOME)
+
+        # 优先级：环境变量 > 当前目录 .env > 全局 ~/.freequota/.env
         candidates: list[Path] = []
         if dotenv_path is not None:
             candidates.append(dotenv_path)
         else:
+            candidates.append(home_path / ".env")
             candidates.append(Path.cwd() / ".env")
             candidates.append(Path.cwd() / ".env.local")
 
         file_values: dict[str, str] = {}
         for candidate in candidates:
             file_values.update(load_dotenv(candidate))
-
-        def lookup(key: str, default: str = "") -> str:
-            return env.get(key) or file_values.get(key, default)
-
-        home_path = Path(home or lookup("FREEQUOTA_HOME", "") or DEFAULT_HOME)
         providers: dict[str, ProviderConfig] = {}
         for spec in SPECS:
             api_key = lookup(spec.env_key) if spec.env_key else ""

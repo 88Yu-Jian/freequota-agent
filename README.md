@@ -206,6 +206,16 @@ Agent 会执行工具、把结果喂回模型，再让模型给出最终答案�
 想自己决定顺序，用 `FREEQUOTA_ORDER=groq,zhipu,ark`（或命令行 `--order groq,zhipu,ark`），
 填了就覆盖默认优先级，顺序里没提到的平台排在后面。
 
+### 在哪里加 Key（三选一）
+
+| 方式 | 怎么做 | 作用范围 |
+| --- | --- | --- |
+| **网页版** | 页面右侧「接入自己的平台 Key」面板，粘贴后点保存 | 只在那个浏览器 |
+| **命令行（推荐）** | `fqa config` → 选平台序号 → 粘贴 Key | **全局**，存到 `~/.freequota/.env`，任何目录都生效 |
+| **项目目录** | `cp .env.example .env` 后填入 | 只在那个目录 |
+
+`fqa config --show` 看当前配置（Key 脱敏显示），`fqa config --clear` 清空。
+
 **Key 只保存在你自己机器上**：程序不会把 Key 写到任何远程服务，用量记录也只存在
 `~/.freequota/usage.json`（或 `FREEQUOTA_HOME` 指定目录）。
 
