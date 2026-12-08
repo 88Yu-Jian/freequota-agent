@@ -16,7 +16,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-USER_AGENT = "freequota-agent/0.1.0 (+https://github.com/freequota-agent/freequota-agent)"
+USER_AGENT = "freequota-agent/0.1.0 (+https://github.com/88Yu-Jian/freequota-agent)"
 
 
 class HttpError(RuntimeError):

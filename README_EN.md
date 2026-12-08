@@ -34,7 +34,7 @@ image, time, calculator). Those requests never touch an LLM at all.
 ## Quick start
 
 ```bash
-git clone https://github.com/freequota-agent/freequota-agent.git
+git clone https://github.com/88Yu-Jian/freequota-agent.git
 cd freequota-agent
 
 cp .env.example .env      # paste any one API key

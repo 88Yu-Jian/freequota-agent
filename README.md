@@ -47,7 +47,7 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/freequota-agent/freequota-agent.git
+git clone https://github.com/88Yu-Jian/freequota-agent.git
 cd freequota-agent
 
 # 复制配置模板，填任意一个平台的 Key（不填也能用内置工具）
