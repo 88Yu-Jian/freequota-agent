@@ -1,5 +1,7 @@
 """Exception types used across freequota."""
 
+from __future__ import annotations
+
 
 class FreeQuotaError(Exception):
     """Base class for every error raised by this project."""
