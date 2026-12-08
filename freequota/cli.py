@@ -56,7 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     chat = sub.add_parser("chat", help="与 Agent 对话，自动选择可用免费平台")
-    chat.add_argument("prompt", nargs="+", help="你的问题")
+    chat.add_argument("prompt", nargs="*", help="你的问题（留空则进入交互模式）")
     chat.add_argument("--prefer", dest="chat_prefer", help="本次优先使用的平台")
     chat.add_argument("--no-tools", action="store_true", help="禁用内置工具，直接调用 LLM")
     chat.add_argument("--json", action="store_true", help="以 JSON 输出")
@@ -92,7 +92,43 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _chat_interactive(agent, args) -> int:
+    """交互模式：连续提问，Ctrl+C 或输入 exit/quit 退出。"""
+
+    print("freequota-agent · 直接输入问题，Ctrl+C 或输入 exit/quit 退出。")
+    print("提示：天气 / 翻译 / 搜索 / 画图 / 计算 这类请求不消耗任何模型额度。")
+    print("")
+    while True:
+        try:
+            prompt = input("你 > ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("")
+            return 0
+        if not prompt:
+            continue
+        if prompt.lower() in {"exit", "quit", ":q", "退出"}:
+            return 0
+        try:
+            result = agent.run(
+                prompt,
+                prefer=args.chat_prefer or args.prefer,
+                allow_tools=not args.no_tools,
+            )
+        except FreeQuotaError as exc:
+            print(f"[!] {exc}\n")
+            continue
+        print("Agent > " + result.get("answer", ""))
+        meta = [f"来源 {result.get('source', '')}"]
+        if result.get("model"):
+            meta.append(f"模型 {result['model']}")
+        if result.get("tokens"):
+            meta.append(f"tokens {result['tokens']}")
+        print("[" + " · ".join(meta) + "]\n")
+
+
 def _cmd_chat(agent, args) -> int:
+    if not args.prompt:
+        return _chat_interactive(agent, args)
     prompt = " ".join(args.prompt)
     result = agent.run(
         prompt,
