@@ -114,6 +114,7 @@ class Config:
 
         preferences = {
             "prefer": lookup("FREEQUOTA_PREFER", ""),
+            "order": lookup("FREEQUOTA_ORDER", ""),
             "max_steps": int(lookup("FREEQUOTA_MAX_STEPS", "4") or 4),
             "timeout": int(lookup("FREEQUOTA_TIMEOUT", "60") or 60),
         }

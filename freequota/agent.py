@@ -57,9 +57,7 @@ class Agent:
 
     # -- prompt ---------------------------------------------------------
     def system_prompt(self) -> str:
-        tools = "\n".join(
-            f"- {tool.usage_hint()}" for tool in self.tools.describe()
-        )
+        tools = "\n".join(f"- {tool.usage_hint()}" for tool in self.tools.all())
         return BASE_SYSTEM_PROMPT.replace("{tools}", tools)
 
     # -- main entry point ----------------------------------------------

@@ -19,6 +19,11 @@ class ToolRegistry:
     def names(self) -> list[str]:
         return sorted(self._tools)
 
+    def all(self) -> list[Tool]:
+        """The registered tool objects, in registration order."""
+
+        return list(self._tools.values())
+
     def get(self, name: str) -> Tool | None:
         return self._tools.get(name)
 

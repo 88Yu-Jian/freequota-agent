@@ -40,6 +40,7 @@ def create_agent(
     dotenv_path=None,
     home=None,
     prefer: str = "",
+    order: str = "",
 ) -> Agent:
     """Build a ready-to-use agent from the local configuration."""
 
@@ -51,6 +52,7 @@ def create_agent(
         quota,
         breaker=CircuitBreaker(),
         prefer=prefer or str(config.preferences.get("prefer", "")),
+        order=order or str(config.preferences.get("order", "")),
     )
     tools = ToolRegistry(BUILTIN_TOOLS)
     return Agent(config=config, quota=quota, router=router, tools=tools)

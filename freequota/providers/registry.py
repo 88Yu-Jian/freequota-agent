@@ -10,6 +10,7 @@ from .llm import (
     GeminiProvider,
     HuggingFaceProvider,
     OpenAICompatibleProvider,
+    PollinationsTextProvider,
 )
 from .media import PollinationsImageProvider
 
@@ -30,6 +31,8 @@ def build_provider(config: "ProviderConfig") -> Provider:
         return CloudflareProvider(config)
     if style == "huggingface":
         return HuggingFaceProvider(config)
+    if style == "pollinations_text":
+        return PollinationsTextProvider(config)
     return OpenAICompatibleProvider(config)
 
 

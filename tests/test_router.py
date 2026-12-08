@@ -40,11 +40,12 @@ class RouterTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def _router(self, providers) -> Router:
+    def _router(self, providers, order: str = "") -> Router:
         return Router(
             {p.name: p for p in providers},
             self.quota,
             breaker=self.breaker,
+            order=order,
         )
 
     def test_orders_by_priority(self) -> None:
@@ -89,6 +90,26 @@ class RouterTests(unittest.TestCase):
         router.note_failure("flaky")
         router.note_success("flaky")
         self.assertEqual(len(router.plan("llm")), 1)
+
+    def test_explicit_order_overrides_built_in_priority(self) -> None:
+        router = self._router(
+            [
+                make_provider("slow", 80, daily_limit=10),
+                make_provider("fast", 10, daily_limit=10),
+            ],
+            order="slow,fast",
+        )
+        plan = router.plan("llm")
+        self.assertEqual([p.provider.name for p in plan], ["slow", "fast"])
+        self.assertIn("指定顺序", plan[0].reason)
+
+    def test_order_can_be_given_per_call_environment(self) -> None:
+        router = self._router(
+            [make_provider("a", 10, daily_limit=10), make_provider("b", 20, daily_limit=10)],
+            order="b",
+        )
+        plan = router.plan("llm")
+        self.assertEqual(plan[0].provider.name, "b")
 
     def test_skipped_list_mentions_reason(self) -> None:
         router = self._router([make_provider("done", 10, daily_limit=1)])

@@ -48,6 +48,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--home", help="状态目录（默认 ~/.freequota）")
     parser.add_argument("--env-file", help="自定义 .env 文件路径")
     parser.add_argument("--prefer", help="优先使用的平台，例如 groq")
+    parser.add_argument(
+        "--order",
+        help="自定义平台顺序，逗号分隔，例如 groq,zhipu,ark（填了就会覆盖默认优先级）",
+    )
 
     sub = parser.add_subparsers(dest="command")
 
@@ -212,6 +216,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             dotenv_path=Path(args.env_file) if args.env_file else None,
             home=Path(args.home) if args.home else None,
             prefer=args.prefer or "",
+            order=args.order or "",
         )
     except FreeQuotaError as exc:
         print(f"配置错误：{exc}", file=sys.stderr)

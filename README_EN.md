@@ -14,10 +14,12 @@ MIT License · Zero runtime dependencies · Python 3.9+
 Most "personal agent" tutorials make you sign up for a pile of paid API keys.
 freequota-agent goes the other way: it wires the public **free tiers** of
 Gemini, Groq, OpenRouter, Cerebras, Mistral, Zhipu GLM, Alibaba DashScope,
-Volcano Ark, SiliconFlow, Cloudflare Workers AI and a local Ollama into one
-routing layer. Fill in **any one** API key and you are running; when a platform
-runs out of free quota the agent fails over to the next one, and every call is
-recorded locally so you can see where the free budget went.
+Volcano Ark, SiliconFlow, Cloudflare Workers AI, keyless Pollinations and a
+local Ollama into one
+routing layer. Fill in **one or more** API keys and you are running: every ready
+platform joins the routing pool, the agent tries them in order, and when one
+errors out or runs out of free quota it fails over to the next one. Every call
+is recorded locally so you can see where the free budget went.
 
 On top of that it ships **keyless tools** (weather, translation, search, text to
 image, time, calculator). Those requests never touch an LLM at all.
@@ -37,7 +39,7 @@ image, time, calculator). Those requests never touch an LLM at all.
 git clone https://github.com/88Yu-Jian/freequota-agent.git
 cd freequota-agent
 
-cp .env.example .env      # paste any one API key
+cp .env.example .env      # paste one or more API keys
 
 python fqa.py providers
 python fqa.py chat "Explain vector databases in one sentence"
@@ -49,6 +51,10 @@ Prefer an installed command?
 pip install -e .
 fqa chat "Write a quick sort in Python"
 ```
+
+> **No API key needed to start**: `fqa chat "your question"` falls back to the
+> keyless Pollinations text endpoint. Once you add a key, the keyed platforms
+> are tried first.
 
 ## Commands
 
@@ -92,8 +98,16 @@ Flags: `--prefer groq`, `--no-tools`, `--steps`, `--json`.
 
 Everything comes from environment variables or a `.env` file in the project
 root (environment variables win). See `.env.example` for the full list of
-platform keys plus the optional `FREEQUOTA_PREFER`, `FREEQUOTA_MAX_STEPS`,
-`FREEQUOTA_TIMEOUT` and `FREEQUOTA_HOME` settings.
+platform keys plus the optional `FREEQUOTA_PREFER`, `FREEQUOTA_ORDER`,
+`FREEQUOTA_MAX_STEPS`, `FREEQUOTA_TIMEOUT` and `FREEQUOTA_HOME` settings.
+
+**Configure one platform or many.** Every ready platform joins the routing pool:
+they are tried in priority order, and an error, an exhausted free tier or an
+open circuit breaker moves the request to the next one. When one platform burns
+its quota faster, later requests lean towards the platform with more quota
+left. Set the sequence yourself with `FREEQUOTA_ORDER=groq,zhipu,ark` (or
+`--order groq,zhipu,ark`); anything you list overrides the built-in priority,
+and platforms you leave out are ranked after them.
 
 Keys never leave your machine: the agent sends them only to the platform they
 belong to, and the usage ledger lives in `~/.freequota/usage.json`.

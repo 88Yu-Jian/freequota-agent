@@ -10,7 +10,8 @@
 
 大多数"个人 Agent"教程都要你自己申请一堆付费 API Key。freequota-agent 反过来做：
 它把 **Gemini / Groq / OpenRouter / 智谱 / 火山方舟 / 云雀 / 本地 Ollama** 等平台公开的免费额度
-统一接进一个路由层，你只要填**任意一个**平台的 Key 就能用起来，用完自动降级到下一个平台，
+统一接进一个路由层，你填**一个或多个**平台的 Key 就能用起来：所有就绪平台会一起进入路由池，
+按顺序依次尝试，谁先报错或额度用尽就自动切到下一家，
 并且把每天消耗的额度记在本地，随时可查。
 
 它同时内置了一批**完全不需要 Key、不消耗任何 LLM 额度**的工具（天气、翻译、搜索、文生图、
@@ -41,6 +42,7 @@
 | Cloudflare Workers AI | @cf/meta/llama-3.1-8b-instruct | 10000 neuron/天 | 需要 + 账号 ID |
 | Ollama（本地） | qwen2.5:7b | 无限，不消耗云额度 | 不需要（需自装） |
 | Pollinations（文生图） | flux | 免费，有速率限制 | 不需要 |
+| Pollinations（免 Key 文本） | text.pollinations.ai | 免 Key 免费文本接口，有速率限制 | 不需要 |
 
 `fqa providers` 可以随时查看这份清单在本机的实时状态。
 
@@ -50,7 +52,7 @@
 git clone https://github.com/88Yu-Jian/freequota-agent.git
 cd freequota-agent
 
-# 复制配置模板，填任意一个平台的 Key（不填也能用内置工具）
+# 复制配置模板，填一个或多个平台的 Key（不填也能用内置工具）
 cp .env.example .env
 
 # 不安装依赖，直接跑
@@ -67,6 +69,9 @@ fqa chat "帮我写一个快排"
 
 Windows 用户如果 `python` 指向 Microsoft Store 占位符，可以用 `py -3` 或直接写全路径：
 `py -3 fqa.py chat "你好"`。
+
+> **一个 Key 都不用填也能直接用**：`fqa chat "问题"` 会自动落到免 Key 的 Pollinations 文本接口。
+> 填了 Key 之后，有 Key 的平台会按顺序排在它前面。
 
 ## 命令一览
 
@@ -168,11 +173,17 @@ Agent 会执行工具、把结果喂回模型，再让模型给出最终答案�
 | `HF_TOKEN` | Hugging Face | 空 |
 | `CLOUDFLARE_API_KEY` / `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Workers AI | 空 |
 | `FREEQUOTA_PREFER` | 默认优先平台 | 空 |
+| `FREEQUOTA_ORDER` | 自定义平台顺序（逗号分隔），覆盖默认优先级 | 空 |
 | `FREEQUOTA_MAX_STEPS` | 单次请求最大工具/模型轮数 | 4 |
 | `FREEQUOTA_TIMEOUT` | 单次请求超时（秒） | 60 |
 | `FREEQUOTA_HOME` | 状态目录 | `~/.freequota` |
 | `<平台>_MODEL` | 覆盖某平台默认模型 | 见 `.env.example` |
 | `<平台>_ENABLED=0` | 禁用某平台 | 启用 |
+
+**可以只填一个 Key，也可以把多个平台都填上。** 所有就绪的平台会一起进入路由池：按优先级依次尝试，
+某家报错、额度用尽或被熔断时自动切到下一家；额度消耗得快时，后续请求会自动倾向剩余额度更多的平台。
+想自己决定顺序，用 `FREEQUOTA_ORDER=groq,zhipu,ark`（或命令行 `--order groq,zhipu,ark`），
+填了就覆盖默认优先级，顺序里没提到的平台排在后面。
 
 **Key 只保存在你自己机器上**：程序不会把 Key 写到任何远程服务，用量记录也只存在
 `~/.freequota/usage.json`（或 `FREEQUOTA_HOME` 指定目录）。

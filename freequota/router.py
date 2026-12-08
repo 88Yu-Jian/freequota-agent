@@ -69,11 +69,25 @@ class Router:
         quota: QuotaTracker,
         breaker: CircuitBreaker | None = None,
         prefer: str = "",
+        order: str = "",
     ) -> None:
         self.providers = providers
         self.quota = quota
         self.breaker = breaker or CircuitBreaker()
         self.prefer = prefer
+        self.order = [name.strip() for name in str(order or "").split(",") if name.strip()]
+
+    def effective_priority(self, provider: Provider) -> int:
+        """Lower value means "try me first".
+
+        An explicit order (FREEQUOTA_ORDER / --order) always wins over the
+        built-in priority, so configuring many platforms does not force you to
+        accept the default sequence.
+        """
+
+        if provider.name in self.order:
+            return self.order.index(provider.name)
+        return 1000 + provider.spec.priority
 
     def ready(self, capability: str = "llm") -> list[Provider]:
         return [
@@ -101,11 +115,15 @@ class Router:
             if self.breaker.is_open(provider.name):
                 continue
             remaining = self.quota.remaining(provider.name, limit)
-            score = 1000.0 - float(spec.priority)
+            priority = self.effective_priority(provider)
+            score = 1000.0 - float(priority)
             if remaining is not None:
                 score += min(float(remaining), 200.0) * 2.0
             score -= self.breaker.failures(provider.name) * 25.0
-            reason = f"优先级 {spec.priority}"
+            if provider.name in self.order:
+                reason = f"指定顺序第 {self.order.index(provider.name) + 1} 位"
+            else:
+                reason = f"优先级 {spec.priority}"
             if remaining is not None:
                 reason += f"，今日剩余 {remaining}/{limit}"
             plans.append(RoutePlan(provider=provider, reason=reason, score=score))
@@ -113,7 +131,7 @@ class Router:
             key=lambda plan: (
                 0 if prefer and plan.provider.name == prefer else 1,
                 -plan.score,
-                plan.provider.spec.priority,
+                self.effective_priority(plan.provider),
             )
         )
         return plans

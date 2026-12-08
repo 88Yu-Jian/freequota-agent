@@ -8,6 +8,7 @@ native adapters.
 from __future__ import annotations
 
 import time
+import urllib.parse
 from typing import Any, Sequence
 
 from .. import http
@@ -73,6 +74,55 @@ class OpenAICompatibleProvider(Provider):
             tokens=tokens,
             latency_ms=int((time.time() - started) * 1000),
             raw=data,
+        )
+
+
+class PollinationsTextProvider(Provider):
+    """Keyless text completion through Pollinations (plain GET endpoint)."""
+
+    capability = "llm"
+    max_prompt_chars = 1500
+
+    def build_prompt(self, messages: Sequence[Message]) -> str:
+        parts: list[str] = []
+        for message in messages:
+            role = message.get("role", "user")
+            content = message.get("content", "")
+            if role == "system":
+                parts.append(content)
+            elif role == "assistant":
+                parts.append(f"Assistant: {content}")
+            else:
+                parts.append(content)
+        return "\n\n".join(part for part in parts if part)
+
+    def build_url(self, prompt: str) -> str:
+        trimmed = prompt[: self.max_prompt_chars]
+        base = self.config.base_url.rstrip("/")
+        return f"{base}/{urllib.parse.quote(trimmed, safe='')}"
+
+    def chat(
+        self,
+        messages: Sequence[Message],
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        timeout: int = 60,
+        **_: Any,
+    ) -> ChatResult:
+        url = self.build_url(self.build_prompt(messages))
+        started = time.time()
+        response = http.request(url, timeout=timeout)
+        text = response.body.strip()
+        if not text:
+            raise ProviderError(
+                f"empty response from {self.name}", provider=self.name
+            )
+        return ChatResult(
+            text=text,
+            provider=self.name,
+            model=self.model,
+            latency_ms=int((time.time() - started) * 1000),
+            raw={"url": url},
         )
 
 
