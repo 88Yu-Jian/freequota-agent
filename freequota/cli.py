@@ -106,7 +106,7 @@ def _chat_interactive(agent, args) -> int:
     print("")
     while True:
         try:
-            prompt = input("你 > ").strip()
+            prompt = _clean(input("你 > "))
         except (EOFError, KeyboardInterrupt):
             print("")
             return 0

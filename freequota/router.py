@@ -76,6 +76,8 @@ class Router:
         self.breaker = breaker or CircuitBreaker()
         self.prefer = prefer
         self.order = [name.strip() for name in str(order or "").split(",") if name.strip()]
+        # 本次会话里连不上的平台（例如没装 Ollama），之后直接跳过
+        self.unreachable: set[str] = set()
 
     def effective_priority(self, provider: Provider) -> int:
         """Lower value means "try me first".
@@ -107,6 +109,8 @@ class Router:
         plans: list[RoutePlan] = []
         for provider in self.ready(capability):
             if provider.name in excluded:
+                continue
+            if provider.name in self.unreachable:
                 continue
             spec = provider.spec
             limit = spec.daily_limit
@@ -157,3 +161,8 @@ class Router:
 
     def note_failure(self, provider: str) -> None:
         self.breaker.record_failure(provider)
+
+    def note_unreachable(self, provider: str) -> None:
+        """Mark a platform as unreachable for the rest of this session."""
+
+        self.unreachable.add(provider)

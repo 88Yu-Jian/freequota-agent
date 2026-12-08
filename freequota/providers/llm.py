@@ -7,6 +7,7 @@ native adapters.
 
 from __future__ import annotations
 
+import re
 import time
 import urllib.parse
 from typing import Any, Sequence
@@ -77,24 +78,38 @@ class OpenAICompatibleProvider(Provider):
         )
 
 
+WAIT_HINT = re.compile(r"(?:wait|等待)\s*(\d+)\s*(?:seconds?|秒)", re.I)
+
+
+def _wait_seconds(text: str) -> int:
+    """Pull the retry delay out of a rate-limit message."""
+
+    match = WAIT_HINT.search(text or "")
+    if not match:
+        return 0
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return 0
+
+
 class PollinationsTextProvider(Provider):
     """Keyless text completion through Pollinations (plain GET endpoint)."""
 
     capability = "llm"
-    max_prompt_chars = 1500
+    max_prompt_chars = 700
 
     def build_prompt(self, messages: Sequence[Message]) -> str:
-        parts: list[str] = []
-        for message in messages:
-            role = message.get("role", "user")
-            content = message.get("content", "")
-            if role == "system":
-                parts.append(content)
-            elif role == "assistant":
-                parts.append(f"Assistant: {content}")
-            else:
-                parts.append(content)
-        return "\n\n".join(part for part in parts if part)
+        """只取最后一条用户消息。
+
+        这个通道用 GET 把 prompt 放进 URL，长度受限；把系统提示词一起带上
+        会让 URL 超长并返回 404，所以这里只发用户问题。
+        """
+
+        for message in reversed(list(messages)):
+            if message.get("role") == "user":
+                return message.get("content", "")
+        return messages[-1].get("content", "") if messages else ""
 
     def build_url(self, prompt: str) -> str:
         trimmed = prompt[: self.max_prompt_chars]
@@ -111,7 +126,25 @@ class PollinationsTextProvider(Provider):
     ) -> ChatResult:
         url = self.build_url(self.build_prompt(messages))
         started = time.time()
-        response = http.request(url, timeout=timeout)
+        response = None
+        for attempt in range(2):
+            try:
+                response = http.request(url, timeout=timeout)
+                break
+            except http.HttpError as exc:
+                detail = f"{exc.body} {exc}"
+                wait = _wait_seconds(detail)
+                if attempt == 0 and 0 < wait <= 60:
+                    # 免 Key 通道限流（每 IP 每 45 秒 1 条）：等它说的时长再试一次
+                    time.sleep(wait + 1)
+                    continue
+                if attempt == 0 and exc.status in (403, 404):
+                    # 换个模型参数再试一次
+                    url = url + ("&" if "?" in url else "?") + "model=openai"
+                    continue
+                raise
+        if response is None:
+            raise http.HttpError("免 Key 文本通道无响应", 502)
         text = response.body.strip()
         if not text:
             raise ProviderError(

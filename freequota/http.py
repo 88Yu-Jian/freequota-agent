@@ -22,10 +22,17 @@ USER_AGENT = "freequota-agent/0.1.0 (+https://github.com/88Yu-Jian/freequota-age
 class HttpError(RuntimeError):
     """An HTTP request failed."""
 
-    def __init__(self, message: str, status: int | None = None, body: str = "") -> None:
+    def __init__(
+        self,
+        message: str,
+        status: int | None = None,
+        body: str = "",
+        connection_error: bool = False,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.body = body
+        self.connection_error = connection_error
 
     @property
     def is_rate_limited(self) -> bool:
@@ -110,7 +117,9 @@ def request(
                     continue
             raise error from exc
         except urllib.error.URLError as exc:
-            last_error = HttpError(f"network error for {url}: {exc.reason}")
+            last_error = HttpError(
+                f"network error for {url}: {exc.reason}", connection_error=True
+            )
             if attempt < retries:
                 time.sleep(backoff**attempt)
                 continue

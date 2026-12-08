@@ -104,12 +104,15 @@ class Agent:
         ]
         last_answer = ""
         last_error = ""
+        errors: list[str] = []
 
         for _ in range(max(1, max_steps)):
             plans = self.router.plan("llm", prefer=prefer, exclude=failed)
             if not plans:
+                detail = "｜".join(errors) if errors else (last_error or "")
                 raise NoProviderAvailable(
-                    "没有可用的免费平台：额度已用尽、配置缺失或全部失败。"
+                    "没有可用的免费平台：额度已用尽、配置缺失或全部失败"
+                    + (f"（{detail}）" if detail else "")
                 )
             for plan in plans:
                 provider: Provider = plan.provider
@@ -122,8 +125,11 @@ class Agent:
                 except Exception as exc:
                     failed.add(provider.name)
                     self.router.note_failure(provider.name)
+                    if getattr(exc, "connection_error", False):
+                        self.router.note_unreachable(provider.name)
                     self.quota.record(provider.name, ok=False)
                     last_error = f"{provider.name}: {exc}"
+                    errors.append(last_error)
                     steps.append(
                         {
                             "type": "llm",
