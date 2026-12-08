@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>freequota-agent · 只用免费额度的个人 Agent</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --line:#30363d;
+    --text:#e6edf3; --muted:#8b949e; --green:#3fb950; --blue:#58a6ff; --amber:#d29922;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3fb950,#58a6ff);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#04121f}
+  h1{font-size:18px;margin:0}
+  .sub{color:var(--muted);font-size:13px}
+  .links{margin-left:auto;display:flex;gap:14px;font-size:13px}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px;
+    max-width:1280px;margin:0 auto}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+  .chat{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:520px}
+  #log{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:86%;padding:12px 14px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
+  .msg.user{align-self:flex-end;background:#1f6feb33;border:1px solid #1f6feb66}
+  .msg.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+  .msg .meta{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;
+    border:1px solid var(--line);margin-right:6px;color:var(--muted)}
+  .badge.free{color:var(--green);border-color:#3fb95055}
+  .badge.llm{color:var(--blue);border-color:#58a6ff55}
+  .empty{color:var(--muted);text-align:center;margin:auto;padding:40px}
+  .empty h2{color:var(--text);font-size:20px;margin:0 0 8px}
+  form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
+  input{flex:1;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
+    background:#0d1117;color:var(--text);font-size:15px}
+  input:focus{outline:none;border-color:#1f6feb}
+  button{padding:12px 18px;border-radius:10px;border:1px solid #2ea04366;background:#238636;
+    color:#fff;font-size:15px;cursor:pointer}
+  button:hover{background:#2ea043}
+  .quick{display:flex;gap:8px;padding:0 14px 12px;flex-wrap:wrap}
+  .quick button{background:transparent;border:1px solid var(--line);color:var(--muted);
+    padding:6px 12px;font-size:13px}
+  .quick button:hover{border-color:var(--blue);color:var(--blue)}
+  aside{padding:18px}
+  aside h3{margin:0 0 12px;font-size:15px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500}
+  .keyless{color:var(--green)}
+  .needkey{color:var(--amber)}
+  .note{color:var(--muted);font-size:12px;margin-top:14px;line-height:1.7}
+  img.max{width:100%;max-width:520px;border-radius:10px;border:1px solid var(--line);margin-top:8px}
+  .err{color:#ff7b72}
+  .spin{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">F</div>
+  <div>
+    <h1>freequota-agent</h1>
+    <div class="sub">只用各平台免费额度的个人 Agent · 零 Key 即可开始</div>
+  </div>
+  <div class="links">
+    <a href="https://github.com/88Yu-Jian/freequota-agent" target="_blank">GitHub 源码</a>
+    <a href="https://github.com/88Yu-Jian/freequota-agent/blob/main/README.md" target="_blank">使用文档</a>
+  </div>
+</header>
+
+<main>
+  <section class="card chat">
+    <div id="log">
+      <div class="empty" id="empty">
+        <h2>直接问点什么</h2>
+        <div>天气 / 翻译 / 搜索 / 画图 / 计算走免 Key 工具，不消耗任何模型额度；<br>
+        其它问题走免 Key 文本模型，也可以自己在后端填 Key 接入各家免费层。</div>
+      </div>
+    </div>
+    <div class="quick">
+      <button data-q="北京天气">北京天气</button>
+      <button data-q="翻译成英文 hello world">翻译</button>
+      <button data-q="搜索 量子计算">搜索</button>
+      <button data-q="画一只戴帽子的柴犬">画图</button>
+      <button data-q="计算 1024*768*3">计算</button>
+      <button data-q="用一句话说明什么是向量数据库">问模型</button>
+    </div>
+    <form id="form">
+      <input id="q" placeholder="输入你的问题，回车发送…" autocomplete="off">
+      <button type="submit">发送</button>
+    </form>
+  </section>
+
+  <aside class="card">
+    <h3>支持的平台与免费额度</h3>
+    <table>
+      <thead><tr><th>平台</th><th>免费额度</th><th>Key</th></tr></thead>
+      <tbody id="ptable"></tbody>
+    </table>
+    <div class="note">
+      网页版只使用<b>免 Key</b> 的通道：文本走 Pollinations，天气走 Open-Meteo，翻译走 MyMemory，文生图走 Pollinations。<br><br>
+      想接入 Gemini / Groq / OpenRouter / 智谱 / 火山方舟 等带 Key 的免费层，用
+      <a href="https://github.com/88Yu-Jian/freequota-agent" target="_blank">CLI 版本</a>：填一个或多个 Key，
+      自动路由、额度用尽自动换下一家。
+    </div>
+  </aside>
+</main>
+
+<script>
+var PLATFORMS = [
+  ["Google Gemini","15 次/分 · 1500 次/天","需 Key"],
+  ["Groq","30 次/分 · 14400 次/天","需 Key"],
+  ["OpenRouter","20 次/分 · 50 次/天 (:free 模型)","需 Key"],
+  ["Cerebras","100 万 token/天","需 Key"],
+  ["Mistral","实验层，小模型免费","需 Key"],
+  ["智谱 GLM","GLM-4-Flash 免费","需 Key"],
+  ["阿里云百炼","新用户赠送 token","需 Key"],
+  ["火山方舟","新用户赠送 token","需 Key"],
+  ["硅基流动","部分模型长期免费","需 Key"],
+  ["Hugging Face","每月赠送算力","需 Key"],
+  ["Cloudflare Workers AI","10000 neuron/天","需 Key"],
+  ["Ollama（本地）","无限，不消耗云额度","无需"],
+  ["Pollinations 文本","免 Key，有速率限制","无需"],
+  ["Pollinations 文生图","免 Key，有速率限制","无需"]
+];
+
+var log = document.getElementById("log");
+var form = document.getElementById("form");
+var input = document.getElementById("q");
+
+(function renderTable(){
+  var tbody = document.getElementById("ptable");
+  PLATFORMS.forEach(function(row){
+    var tr = document.createElement("tr");
+    var a = document.createElement("td"); a.textContent = row[0];
+    var b = document.createElement("td"); b.textContent = row[1];
+    var c = document.createElement("td");
+    c.textContent = row[2];
+    c.className = row[2] === "无需" ? "keyless" : "needkey";
+    tr.appendChild(a); tr.appendChild(b); tr.appendChild(c);
+    tbody.appendChild(tr);
+  });
+})();
+
+function scrollDown(){ log.scrollTop = log.scrollHeight; }
+
+function addMsg(role, text, meta, extra){
+  var empty = document.getElementById("empty");
+  if(empty) empty.remove();
+  var div = document.createElement("div");
+  div.className = "msg " + role;
+  if(extra) div.appendChild(extra);
+  else div.appendChild(document.createTextNode(text));
+  if(meta){
+    var m = document.createElement("span");
+    m.className = "meta";
+    m.innerHTML = meta;
+    div.appendChild(m);
+  }
+  log.appendChild(div);
+  scrollDown();
+  return div;
+}
+
+function badge(text, cls){
+  return '<span class="badge ' + cls + '">' + text + '</span>';
+}
+
+function errMsg(e){
+  var d = document.createElement("div");
+  d.className = "msg bot";
+  var s = document.createElement("span");
+  s.className = "err";
+  s.textContent = "出错了：" + (e && e.message ? e.message : e);
+  d.appendChild(s);
+  log.appendChild(d);
+  scrollDown();
+}
+
+function hasCJK(t){ return /[\u4e00-\u9fff]/.test(t); }
+
+var WMO = {0:"晴",1:"大部晴朗",2:"多云",3:"阴",45:"有雾",48:"雾凇",51:"小毛毛雨",53:"毛毛雨",
+ 55:"大毛毛雨",56:"冻毛毛雨",57:"强冻毛毛雨",61:"小雨",63:"中雨",65:"大雨",66:"冻雨",
+ 67:"强冻雨",71:"小雪",73:"中雪",75:"大雪",77:"米雪",80:"阵雨",81:"强阵雨",82:"暴雨",
+ 85:"阵雪",86:"强阵雪",95:"雷阵雨",96:"雷阵雨伴冰雹",99:"强雷阵雨伴冰雹"};
+
+async function toolWeather(city){
+  var geo = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" +
+    encodeURIComponent(city) + "&count=1&language=zh&format=json").then(function(r){return r.json();});
+  if(!geo.results || !geo.results.length) throw new Error("找不到地点：" + city);
+  var p = geo.results[0];
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code&timezone=auto";
+  var d = await fetch(url).then(function(r){return r.json();});
+  var cur = d.current || {};
+  var lines = [p.name + "（" + (p.admin1 || "") + " " + (p.country || "") + "）",
+    "当前：" + (WMO[cur.weather_code] || "未知") + "，" + cur.temperature_2m + "°C" +
+    "（体感 " + cur.apparent_temperature + "°C），湿度 " + cur.relative_humidity_2m + "%"];
+  return lines.join("\n");
+}
+
+async function toolTranslate(text, target){
+  var src = hasCJK(text) ? "zh-CN" : "en";
+  var dst = target === "en" ? "en" : "zh-CN";
+  if(src === dst) return text;
+  var d = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
+    "&langpair=" + encodeURIComponent(src + "|" + dst)).then(function(r){return r.json();});
+  var out = d.responseData && d.responseData.translatedText;
+  if(!out) throw new Error("翻译服务无返回");
+  return out;
+}
+
+async function toolSearch(query){
+  var d = await fetch("https://api.duckduckgo.com/?q=" + encodeURIComponent(query) +
+    "&format=json&no_html=1&skip_disambig=1").then(function(r){return r.json();});
+  var abs = d.AbstractText || "";
+  var related = (d.RelatedTopics || []).filter(function(x){return x.Text;})
+    .slice(0,3).map(function(x){return x.Text;});
+  if(abs) return abs + (related.length ? "\n\n" + related.join("\n") : "");
+  if(related.length) return related.join("\n");
+  return "没有找到直接答案，换个说法或直接问模型吧。";
+}
+
+function toolCalc(expr){
+  var clean = expr.replace(/[×x]/g,"*").replace(/÷/g,"/").replace(/[（）]/g, function(m){
+    return m === "（" ? "(" : ")"; });
+  if(!/^[0-9+\-*/.() %^]*$/.test(clean)) throw new Error("只支持四则运算");
+  try{
+    var res = Function('"use strict";return (' + clean + ')')();
+    return String(res);
+  }catch(e){ throw new Error("算不了：" + expr); }
+}
+
+function toolImageUrl(prompt){
+  return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
+    "?width=768&height=768&nologo=true&model=flux";
+}
+
+async function llmText(prompt){
+  var res = await fetch("https://text.pollinations.ai/" + encodeURIComponent(prompt.slice(0,1200)));
+  if(!res.ok) throw new Error("文本接口返回 " + res.status);
+  var t = await res.text();
+  if(!t.trim()) throw new Error("文本接口没有返回内容");
+  return t.trim();
+}
+
+async function handle(text){
+  var q = text.trim();
+  var m;
+
+  m = q.match(/(?:天气|weather|气温)[\s\S]{0,4}?[:：]?\s*(.+)$/) ||
+      q.match(/([\u4e00-\u9fffA-Za-z]{2,15})的?(?:今天|明天)?天气/);
+  if(m){
+    var city = (m[1] || "").trim();
+    if(city){
+      var w = await toolWeather(city);
+      addMsg("bot", w, badge("tool:weather","free") + "Open-Meteo · 0 token");
+      return;
+    }
+  }
+
+  m = q.match(/(?:翻译|translate)[\s\S]{0,6}?[:：]?\s*(.+)$/);
+  if(m){
+    var payload = m[1].trim();
+    var to = /英文|英语|english|\ben\b/i.test(payload) ? "en" : "zh";
+    payload = payload.replace(/^(翻译)?(成|为|到)?\s*(英文|英语|中文|english|chinese|en|zh)(?:\b|(?=\s|$))/i,"")
+                   .replace(/\s*(翻译成|翻译为|译成|译为|into|to)\s*(英文|英语|中文|english|chinese|en|zh)(?:\b|(?=\s|$))$/i,"")
+                   .replace(/^[:：,，\s]+|[:：,，\s]+$/g,"");
+    if(payload){
+      var tr = await toolTranslate(payload, to);
+      addMsg("bot", tr, badge("tool:translate","free") + "MyMemory · 0 token");
+      return;
+    }
+  }
+
+  m = q.match(/(?:搜索|search|查一下|查询)[\s\S]{0,4}?[:：]?\s*(.+)$/);
+  if(m && m[1].trim()){
+    var sr = await toolSearch(m[1].trim());
+    addMsg("bot", sr, badge("tool:search","free") + "DuckDuckGo · 0 token");
+    return;
+  }
+
+  m = q.match(/(?:计算|calc|算一下)[\s\S]{0,4}?[:：]?\s*(.+)$/);
+  if(m && m[1].trim()){
+    var cv = toolCalc(m[1].trim());
+    addMsg("bot", cv, badge("tool:calc","free") + "Python 表达式 · 0 token");
+    return;
+  }
+
+  m = q.match(/(?:画|生成图|画图|做图|image|图片)[\s\S]{0,4}?[:：]?\s*(.+)$/);
+  if(m && m[1].trim()){
+    var prompt = m[1].trim();
+    var holder = document.createElement("div");
+    var cap = document.createElement("div");
+    cap.textContent = "图片：" + prompt;
+    var img = document.createElement("img");
+    img.className = "max";
+    img.alt = prompt;
+    img.src = toolImageUrl(prompt);
+    holder.appendChild(cap);
+    holder.appendChild(img);
+    addMsg("bot", "", badge("tool:image","free") + "Pollinations · 0 token", holder);
+    return;
+  }
+
+  var pending = addMsg("bot", "思考中…", badge("llm:pollinations_text","llm"));
+  try{
+    var answer = await llmText(q);
+    pending.remove();
+    addMsg("bot", answer, badge("llm:pollinations_text","llm") + "免 Key 文本模型");
+  }catch(e){
+    pending.remove();
+    errMsg(e);
+  }
+}
+
+form.addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var text = input.value.trim();
+  if(!text) return;
+  input.value = "";
+  addMsg("user", text);
+  handle(text).catch(function(e){ errMsg(e); });
+});
+
+document.querySelectorAll(".quick button").forEach(function(b){
+  b.addEventListener("click", function(){
+    var text = b.getAttribute("data-q");
+    addMsg("user", text);
+    handle(text).catch(function(e){ errMsg(e); });
+  });
+});
+
+input.focus();
+</script>
+</body>
+</html>
